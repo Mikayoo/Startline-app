@@ -1,4 +1,4 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -13,6 +13,7 @@ import { daysUntil, formatDate, whenLabel } from '@/logic/dates';
 import { placeLabel } from '@/logic/plan';
 import { useApp } from '@/state/AppState';
 import { Fill } from '@/components/motion';
+import { StartlineIcon } from '@/components/StartlineIcon';
 import { color, palette, radius, shadow, space } from '@/theme/tokens';
 
 const QUICK: { icon: IconName; label: string; href: '/dates' | '/saved' | '/help' }[] = [
@@ -62,7 +63,7 @@ export default function Home() {
           <Txt style={{ color: color.textSecondary, flex: 1 }}>Search services and support</Txt>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Ask Startline" onPress={() => router.push('/(tabs)/ask')} style={styles.askButton}>
-          <MaterialCommunityIcons name="creation" size={22} color={palette.white} />
+          <StartlineIcon name="Sparkle" size={22} color={palette.white} />
         </Pressable>
       </View>
 

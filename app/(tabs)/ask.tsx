@@ -1,28 +1,28 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SourceCard } from '@/components/layout';
-import { Appear, Dots, Pop, useReduceMotion } from '@/components/motion';
-import { Card, Chip, DemoNotice, PillButton, Txt } from '@/components/ui';
+import { AnimatedPressable, Appear, Dots, Pop, usePressScale, useReduceMotion } from '@/components/motion';
+import { StartlineIcon, StartlineIconName } from '@/components/StartlineIcon';
+import { DemoNotice, PillButton, Txt } from '@/components/ui';
 import { appliesHere, SOURCES } from '@/content/sources';
-import { STEPS } from '@/content/steps';
-import { useApp } from '@/state/AppState';
-import { ask, AnswerResult } from '@/logic/answer';
+import { PRIORITY_OPTIONS, STEPS } from '@/content/steps';
+import { ask, AnswerResult, Citation } from '@/logic/answer';
 import { placeLabel } from '@/logic/plan';
-import { color, font, palette, radius, space } from '@/theme/tokens';
+import { useApp } from '@/state/AppState';
+import { color, font, palette, radius, shadow, space } from '@/theme/tokens';
+
+// v3.1 "14 Ask Startline", "22 Ask / Thinking" and "15 AI answer with sources".
 
 interface Turn {
   id: number;
   question: string;
   result: AnswerResult;
-  // How many sources applied to the person's place when they asked.
-  searched: number;
-  // Answers that come from the source register first show which sources
-  // were checked. Urgent and personal questions skip this: they must never wait.
+  time: string;
+  // Answers that come from the source register first show the sources being
+  // checked. Urgent and personal questions skip this: they must never wait.
   checking: boolean;
 }
 
@@ -32,6 +32,19 @@ const START_MS = 500;
 
 const SUGGESTED = ['How do I get a health card?', 'Where can I find a shelter tonight?', 'How do I apply for a SIN?', 'Where are free English classes?'];
 
+const STATUS_LABEL: Record<string, string> = {
+  claimant: 'Refugee claimant',
+  protected: 'Protected person',
+  resettled: 'Resettled refugee',
+  other: 'Another status',
+};
+
+const clock = () => {
+  const d = new Date();
+  return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+const domain = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+
 export default function Ask() {
   const { profile } = useApp();
   const insets = useSafeAreaInsets();
@@ -39,15 +52,17 @@ export default function Ask() {
   const [text, setText] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const scroll = useRef<ScrollViewInstance>(null);
+  const input = useRef<TextInputInstance>(null);
+  const answering = turns.some((t) => t.checking);
 
   const send = (q: string) => {
     const question = q.trim();
-    if (!question) return;
+    if (!question || answering) return;
     const here = SOURCES.filter((s) => appliesHere(s, profile.province, profile.city));
     const result = ask(question, here);
     const id = Date.now();
     const checking = !reduce && (result.kind === 'answer' || result.kind === 'unsupported');
-    setTurns((t) => [...t, { id, question, result, searched: here.length, checking }]);
+    setTurns((t) => [...t, { id, question, result, time: clock(), checking }]);
     if (checking) {
       const rows = result.kind === 'answer' ? result.citations.length : 1;
       setTimeout(() => setTurns((t) => t.map((x) => (x.id === id ? { ...x, checking: false } : x))), START_MS + rows * ROW_MS + 450);
@@ -56,54 +71,95 @@ export default function Ask() {
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
   };
 
+  const context = [
+    { icon: 'Pin' as StartlineIconName, label: placeLabel(profile) },
+    ...(profile.status && STATUS_LABEL[profile.status] ? [{ label: STATUS_LABEL[profile.status] }] : []),
+    ...(profile.priorities[0] ? [{ label: PRIORITY_OPTIONS.find((p) => p.id === profile.priorities[0])?.label ?? '' }] : []),
+  ].filter((c) => c.label);
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingTop: insets.top + space[3], paddingHorizontal: space[6], paddingBottom: 220, gap: space[4] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-          <View style={styles.avatar}>
-            <MaterialCommunityIcons name="creation" size={22} color={palette.white} />
-          </View>
-          <View>
-            <Txt variant="screenHeading" accessibilityRole="header">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.surfaceWarm }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {turns.length ? (
+        // Conversation: the compact bar from "15" and "22"
+        <View style={[styles.bar, { paddingTop: insets.top + space[2] }]}>
+          <RoundButton icon="Arrow left" label="Back to Ask" onPress={() => setTurns([])} />
+          <View style={{ alignItems: 'center' }}>
+            <Txt variant="cardTitle" accessibilityRole="header">
               Ask Startline
             </Txt>
             <Txt variant="caption" style={{ color: color.textSecondary }}>
-              Navigation assistant
+              {answering ? 'Finding sources' : 'Answers with sources'}
             </Txt>
           </View>
+          <RoundButton icon="More" label="Start a new question" onPress={() => setTurns([])} />
         </View>
+      ) : null}
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: turns.length ? space[2] : insets.top + space[3], paddingHorizontal: space[6], paddingBottom: 220, gap: turns.length ? space[4] : space[5] }}
+      >
         {turns.length === 0 ? (
-          <LinearGradient colors={[palette.teal800, palette.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.intro}>
-            <Chip tone="media" icon="check" label="Sources shown on every answer" />
-            <Txt variant="screenHeading" style={{ color: palette.white }}>
-              What can I help you understand?
-            </Txt>
-            <Txt style={{ color: 'rgba(255,255,255,0.8)' }}>Ask in your own words. Every answer shows where it came from. If Startline isn't sure, it will say so.</Txt>
-          </LinearGradient>
-        ) : null}
-        {turns.length === 0 ? (
-          <View style={{ gap: space[2] }}>
-            <Txt variant="label" style={{ color: color.textSecondary }}>
-              Try asking
-            </Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-              {SUGGESTED.map((s) => (
-                <Pressable key={s} accessibilityRole="button" onPress={() => send(s)} style={styles.suggestion}>
-                  <Txt variant="caption" style={{ color: color.textBrand, fontFamily: font.semibold }}>
-                    {s}
-                  </Txt>
-                </Pressable>
-              ))}
+          <>
+            <View style={styles.header}>
+              <View style={styles.tile44}>
+                <StartlineIcon name="Sparkle" size={22} color={palette.white} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Txt style={styles.h24} accessibilityRole="header">
+                  Ask Startline
+                </Txt>
+                <Txt variant="caption" style={{ color: color.textSecondary }}>
+                  AI navigation assistant
+                </Txt>
+              </View>
+              <RoundButton icon="More" label="More from Startline" onPress={() => router.push('/help')} />
             </View>
-          </View>
+            <LinearGradient colors={[palette.teal800, palette.deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.intro}>
+              <Txt style={[styles.h24, { color: palette.white }]}>What can I help you understand?</Txt>
+              <Txt style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>Ask in your own words. Every answer shows where it came from.</Txt>
+            </LinearGradient>
+            <View style={{ gap: space[3] }}>
+              <Txt style={styles.label}>TRY ASKING</Txt>
+              <Suggestions items={SUGGESTED} onAsk={send} />
+            </View>
+            <View style={styles.safety}>
+              <StartlineIcon name="Lock" size={20} />
+              <Txt style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>Please don’t share your UCI, case or passport number here. Startline doesn’t need them to help.</Txt>
+            </View>
+          </>
         ) : null}
         {turns.map((t) => (
-          <View key={t.id} style={{ gap: space[3] }}>
-            <Appear lift={14} style={styles.question}>
-              <Txt style={{ color: palette.white }}>{t.question}</Txt>
+          <View key={t.id} style={{ gap: space[4] }}>
+            <Appear lift={14} style={{ alignItems: 'flex-end', gap: 4 }}>
+              <View style={styles.question}>
+                <Txt style={{ color: palette.white, fontSize: 14, lineHeight: 20 }}>{t.question}</Txt>
+              </View>
+              <Txt variant="caption" style={{ color: color.textSecondary }}>
+                {t.time}
+              </Txt>
             </Appear>
             {t.checking ? (
-              <CheckingView result={t.result} searched={t.searched} place={placeLabel(profile)} />
+              <>
+                <CheckingView result={t.result} place={placeLabel(profile)} />
+                <Appear delay={150} style={styles.context}>
+                  <Txt variant="cardTitle">Using your context</Txt>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {context.map((c) => (
+                      <View key={c.label} style={styles.contextChip}>
+                        {c.icon ? <StartlineIcon name={c.icon} size={14} /> : null}
+                        <Txt style={styles.chipText}>{c.label}</Txt>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <StartlineIcon name="Lock" size={14} color={color.textSecondary} />
+                    <Txt variant="caption" style={{ color: color.textSecondary }}>
+                      Only used to find relevant sources
+                    </Txt>
+                  </View>
+                </Appear>
+              </>
             ) : (
               <AnswerView result={t.result} onAsk={send} asked={turns.map((x) => x.question)} />
             )}
@@ -112,21 +168,77 @@ export default function Ask() {
         <DemoNotice text="Demo mode: answers are taken word for word from draft source summaries. No AI is used yet." />
       </ScrollView>
       <View style={[styles.composer, { bottom: Math.max(insets.bottom, space[3]) + 76 }]}>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => send(text)}
-          placeholder="Type your question"
-          placeholderTextColor={color.textSecondary}
-          accessibilityLabel="Your question"
-          returnKeyType="send"
-          style={styles.input}
-        />
-        <Pressable accessibilityRole="button" accessibilityLabel="Send question" onPress={() => send(text)} style={styles.send}>
-          <Feather name="arrow-up" size={20} color={palette.white} />
-        </Pressable>
+        <View style={styles.field}>
+          <TextInput
+            ref={input}
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => send(text)}
+            editable={!answering}
+            placeholder={answering ? 'Startline is answering…' : 'Ask in your own words…'}
+            placeholderTextColor={color.textSecondary}
+            accessibilityLabel="Your question"
+            returnKeyType="send"
+            style={styles.input}
+          />
+          {/* Dictation is the keyboard's own microphone: this focuses the field so it can be used */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Dictate with your keyboard's microphone" onPress={() => input.current?.focus()} hitSlop={8}>
+            <StartlineIcon name="Mic" size={20} color={color.textSecondary} />
+          </Pressable>
+        </View>
+        <SendButton answering={answering} onPress={() => send(text)} />
       </View>
     </KeyboardAvoidingView>
+  );
+}
+
+function RoundButton({ icon, label, onPress }: { icon: StartlineIconName; label: string; onPress: () => void }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.92);
+  return (
+    <AnimatedPressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} {...pressHandlers} style={[styles.round, pressStyle]}>
+      <StartlineIcon name={icon} size={20} color={palette.ink} />
+    </AnimatedPressable>
+  );
+}
+
+function SendButton({ answering, onPress }: { answering: boolean; onPress: () => void }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.92);
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={answering ? 'Startline is answering' : 'Send question'}
+      accessibilityState={{ disabled: answering }}
+      disabled={answering}
+      onPress={onPress}
+      {...pressHandlers}
+      style={[styles.send, pressStyle]}
+    >
+      {answering ? <View style={styles.stop} /> : <StartlineIcon name="Send" size={24} color={palette.white} />}
+    </AnimatedPressable>
+  );
+}
+
+function Suggestions({ items, onAsk }: { items: string[]; onAsk: (q: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+      {items.map((q) => (
+        <Pressable key={q} accessibilityRole="button" onPress={() => onAsk(q)} style={({ pressed }) => [styles.suggestion, pressed && { opacity: 0.85 }]}>
+          <Txt style={styles.suggestionText}>{q}</Txt>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// The assistant's side of a turn: the sparkle tile beside a card.
+function Assistant({ children, tone = 'surface' }: { children: React.ReactNode; tone?: 'surface' | 'urgent' }) {
+  return (
+    <View style={styles.assistant}>
+      <View style={styles.tile32}>
+        <StartlineIcon name="Sparkle" size={16} color={palette.white} />
+      </View>
+      <View style={[styles.card, tone === 'urgent' && { backgroundColor: color.warningSubtle, borderColor: color.warningSubtle }]}>{children}</View>
+    </View>
   );
 }
 
@@ -138,86 +250,119 @@ function stepFor(result: AnswerResult) {
 }
 
 function AnswerView({ result, onAsk, asked }: { result: AnswerResult; onAsk: (q: string) => void; asked: string[] }) {
+  const [feedback, setFeedback] = useState<'helpful' | 'not' | null>(null);
   if (result.kind === 'answer') {
     const step = stepFor(result);
     const followUps = SUGGESTED.filter((q) => !asked.includes(q)).slice(0, 3);
+    const first = result.citations[0];
     return (
-      <Appear lift={8}>
-      <Card style={{ gap: space[3] }}>
-        <Chip tone="brand" icon="link" label={`From ${result.citations.length} source${result.citations.length > 1 ? 's' : ''}`} />
-        <Appear delay={120}>
-          <Txt variant="bodyLarge">{result.text}</Txt>
-        </Appear>
-        {result.citations.map((c, i) => (
-          <Appear key={c.sourceId} delay={320 + i * 90}>
-            <SourceCard citation={c} />
-          </Appear>
-        ))}
-        <Txt variant="caption" style={{ color: color.textSecondary }}>
-          This is general information. A settlement worker can help with your situation.
-        </Txt>
-        {step ? (
-          <Appear delay={520 + result.citations.length * 90}>
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/step/${step.id}`)} style={styles.nextStep}>
-            <Feather name="map" size={18} color={color.textBrand} />
-            <View style={{ flex: 1 }}>
-              <Txt variant="cardTitle">Turn this into a next step</Txt>
-              <Txt variant="caption" style={{ color: color.textSecondary }}>
-                {step.title}
-              </Txt>
+      <>
+        <Appear lift={8}>
+          <Assistant>
+            <Txt variant="cardTitle">Startline</Txt>
+            <Appear delay={120}>
+              <Txt style={{ fontSize: 14, lineHeight: 20 }}>{result.text}</Txt>
+            </Appear>
+            <Appear delay={320} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {result.citations.map((c) => (
+                <SourceChips key={c.sourceId} c={c} />
+              ))}
+            </Appear>
+            {first ? (
+              <Appear delay={420}>
+                <PillButton label={`Open ${domain(first.url)}`} arrow onPress={() => Linking.openURL(first.url)} />
+              </Appear>
+            ) : null}
+            <Txt style={{ fontSize: 12, lineHeight: 16 }}>General information, not legal advice. Always confirm with the provider.</Txt>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <FeedbackChip icon="Check" label="Helpful" on={feedback === 'helpful'} onPress={() => setFeedback(feedback === 'helpful' ? null : 'helpful')} />
+              <FeedbackChip icon="Help" label="Not quite" on={feedback === 'not'} onPress={() => setFeedback(feedback === 'not' ? null : 'not')} />
             </View>
-            <Feather name="arrow-right" size={18} color={color.textBrand} />
-          </Pressable>
+          </Assistant>
+        </Appear>
+        {step ? (
+          <Appear delay={560}>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/step/${step.id}`)} style={({ pressed }) => [styles.nextStep, pressed && { opacity: 0.9 }]}>
+              <View style={styles.tile40}>
+                <StartlineIcon name="Route" size={20} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="cardTitle">Turn this into a next step</Txt>
+                <Txt variant="caption" style={{ color: color.textSecondary }}>
+                  {step.title}
+                </Txt>
+              </View>
+              <StartlineIcon name="Arrow right" size={20} />
+            </Pressable>
           </Appear>
         ) : null}
         {followUps.length ? (
-          <View style={{ gap: space[2] }}>
-            <Txt variant="label" style={{ color: color.textSecondary }}>
-              ASK A FOLLOW-UP
-            </Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-              {followUps.map((q) => (
-                <Pressable key={q} accessibilityRole="button" onPress={() => onAsk(q)} style={styles.suggestion}>
-                  <Txt variant="caption" style={{ color: color.textBrand, fontFamily: font.semibold }}>
-                    {q}
-                  </Txt>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+          <Appear delay={640} style={{ gap: space[3] }}>
+            <Txt style={styles.label}>ASK A FOLLOW-UP</Txt>
+            <Suggestions items={followUps} onAsk={onAsk} />
+          </Appear>
         ) : null}
-      </Card>
-      </Appear>
+      </>
     );
   }
-  const tone = result.kind === 'urgent' ? 'warning' : 'brand';
+  const urgent = result.kind === 'urgent';
   return (
-    <Appear lift={result.kind === 'urgent' ? 0 : 8} duration={result.kind === 'urgent' ? 200 : 420}>
-    <Card style={{ gap: space[3], backgroundColor: result.kind === 'urgent' ? color.warningSubtle : color.surface }}>
-      <Chip
-        tone={tone}
-        icon={result.kind === 'urgent' ? 'alert-triangle' : result.kind === 'personal' ? 'user' : 'help-circle'}
-        label={result.kind === 'urgent' ? 'Get help now' : result.kind === 'personal' ? 'A person should look at this' : "Startline can't verify this"}
-      />
-      <Txt variant="bodyLarge">{result.text}</Txt>
-      {result.kind === 'urgent' ? (
-        <View style={{ gap: space[2] }}>
-          <PillButton label="Call 911" onPress={() => Linking.openURL('tel:911')} />
-          <PillButton tone="secondary" label="Call 211 for shelter and support" onPress={() => Linking.openURL('tel:211')} />
-          <PillButton tone="ghost" label="See Help today" onPress={() => router.push('/help')} />
+    <Appear lift={urgent ? 0 : 8} duration={urgent ? 200 : 420}>
+      <Assistant tone={urgent ? 'urgent' : 'surface'}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+          <Txt variant="cardTitle">Startline</Txt>
+          <View style={[styles.badge, urgent && { backgroundColor: palette.white }]}>
+            <StartlineIcon name={urgent ? 'Shield' : 'Info'} size={14} color={color.warning} />
+            <Txt style={[styles.chipText, { color: color.warning }]}>
+              {urgent ? 'Get help now' : result.kind === 'personal' ? 'A person should look' : 'Not verified'}
+            </Txt>
+          </View>
         </View>
-      ) : (
-        <PillButton tone="secondary" label="Talk to a person" arrow onPress={() => router.push('/help')} />
-      )}
-    </Card>
+        <Txt style={{ fontSize: 14, lineHeight: 20 }}>{result.text}</Txt>
+        {urgent ? (
+          <View style={{ gap: space[2] }}>
+            <PillButton label="Call 911" onPress={() => Linking.openURL('tel:911')} />
+            <PillButton tone="secondary" label="Call 211" onPress={() => Linking.openURL('tel:211')} />
+            <PillButton tone="ghost" label="See Help today" onPress={() => router.push('/help')} />
+          </View>
+        ) : (
+          <PillButton label="Find a settlement worker" arrow onPress={() => router.push('/help')} />
+        )}
+      </Assistant>
     </Appear>
   );
 }
 
-// The moment before an answer: the sources that apply to the person's place
-// are checked, and the ones the answer uses resolve one by one. If nothing
-// matches, it says so before the "can't verify" answer arrives.
-function CheckingView({ result, searched, place }: { result: AnswerResult; searched: number; place: string }) {
+function SourceChips({ c }: { c: Citation }) {
+  return (
+    <>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Open source: ${c.title}, ${c.publisher}`} onPress={() => Linking.openURL(c.url)} style={styles.chip}>
+        <StartlineIcon name="External" size={14} color={color.textBrand} />
+        <Txt style={styles.chipText}>{domain(c.url)}</Txt>
+      </Pressable>
+      <View style={styles.chip}>
+        <Txt style={[styles.chipText, { color: c.reviewed ? color.textSecondary : color.warning }]}>
+          {c.reviewed && c.lastChecked ? `Checked ${c.lastChecked}` : 'Not yet reviewed'}
+        </Txt>
+      </View>
+    </>
+  );
+}
+
+function FeedbackChip({ icon, label, on, onPress }: { icon: StartlineIconName; label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.chip, on && { backgroundColor: color.actionPrimary }]}>
+      <Pop on={on}>
+        <StartlineIcon name={icon} size={14} color={on ? palette.white : color.textBrand} />
+      </Pop>
+      <Txt style={[styles.chipText, on && { color: palette.white }]}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+// "22 Ask / Thinking": the sources the answer uses resolve one by one. If
+// nothing matches, it says so before the "Not verified" answer arrives.
+function CheckingView({ result, place }: { result: AnswerResult; place: string }) {
   const rows =
     result.kind === 'answer'
       ? result.citations.map((c) => ({ id: c.sourceId, label: c.publisher, found: true }))
@@ -230,57 +375,77 @@ function CheckingView({ result, searched, place }: { result: AnswerResult; searc
   return (
     <Appear lift={8}>
       <View accessibilityLiveRegion="polite">
-      <Card style={{ gap: space[3] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Dots color={color.actionPrimary} />
-          <Txt variant="cardTitle">Checking {searched} sources for {place}</Txt>
-        </View>
-        {rows.map((r, i) => {
-          const done = resolved > i;
-          return (
-            <View key={r.id} style={styles.checkRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flex: 1 }}>
-                <Pop on={done} style={[styles.checkMark, done && { backgroundColor: r.found ? color.successSubtle : color.warningSubtle }]}>
-                  {done ? <Feather name={r.found ? 'check' : 'minus'} size={12} color={r.found ? color.success : color.warning} /> : null}
-                </Pop>
-                <Txt variant="caption" style={{ fontFamily: font.semibold, flex: 1 }} numberOfLines={1}>
-                  {r.label}
+        <Assistant>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+            <Dots color={color.actionPrimary} />
+            <Txt variant="cardTitle">Finding source information…</Txt>
+          </View>
+          {[266, 226, 160].map((w) => (
+            <View key={w} style={[styles.skeleton, { width: `${Math.round((w / 266) * 100)}%` as `${number}%` }]} />
+          ))}
+          {rows.map((r, i) => {
+            const done = resolved > i;
+            return (
+              <View key={r.id} style={styles.checkRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], flex: 1 }}>
+                  <Pop on={done}>
+                    <StartlineIcon name={done ? (r.found ? 'Check' : 'Info') : 'Clock'} size={16} color={done ? (r.found ? color.success : color.warning) : color.textSecondary} />
+                  </Pop>
+                  <Txt style={[styles.chipText, { color: color.textPrimary, flex: 1 }]} numberOfLines={1}>
+                    {r.label}
+                  </Txt>
+                </View>
+                <Txt variant="caption" style={{ color: done ? (r.found ? color.success : color.warning) : color.textSecondary }}>
+                  {done ? (r.found ? 'Found' : 'No match') : 'Checking…'}
                 </Txt>
               </View>
-              <Txt variant="caption" style={{ color: done ? (r.found ? color.success : color.warning) : color.textSecondary }}>
-                {done ? (r.found ? 'Found' : 'No match') : 'Checking…'}
-              </Txt>
-            </View>
-          );
-        })}
-      </Card>
+            );
+          })}
+        </Assistant>
       </View>
     </Appear>
   );
 }
 
 const styles = StyleSheet.create({
-  nextStep: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.brandSubtle },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.teal700, alignItems: 'center', justifyContent: 'center' },
-  intro: { borderRadius: radius.xl, padding: space[5], gap: space[3] },
-  suggestion: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: color.brandSubtle },
-  question: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: color.actionPrimary, borderRadius: radius.card, borderBottomRightRadius: 6, padding: space[3] },
-  composer: {
-    position: 'absolute',
-    left: space[4],
-    right: space[4],
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[5], paddingBottom: space[2], backgroundColor: color.surfaceWarm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  h24: { fontFamily: font.bold, fontSize: 24, lineHeight: 30, color: color.textPrimary },
+  tile44: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
+  tile32: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
+  tile40: { width: 40, height: 40, borderRadius: 12, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center', ...shadow.card },
+  intro: { borderRadius: 28, padding: space[5], gap: space[3] },
+  label: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, color: color.textSecondary, letterSpacing: 0.4 },
+  suggestion: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: palette.white, borderWidth: 1, borderColor: color.borderSubtle },
+  suggestionText: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, color: color.textPrimary },
+  safety: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: color.surfaceSubtle },
+  question: { maxWidth: '80%', backgroundColor: color.actionPrimary, borderRadius: 20, borderBottomRightRadius: 6, paddingVertical: 12, paddingHorizontal: 16 },
+  assistant: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  card: { flex: 1, backgroundColor: palette.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.borderSubtle, padding: space[4], gap: space[3] },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: color.surfaceSubtle },
+  chipText: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, color: color.textBrand },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: color.warningSubtle },
+  skeleton: { height: 10, borderRadius: 5, backgroundColor: color.surfaceSubtle },
+  checkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  context: { borderRadius: radius.card, backgroundColor: color.brandSubtle, padding: space[4], gap: space[3] },
+  contextChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: palette.white },
+  nextStep: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, paddingHorizontal: 16, borderRadius: radius.card, backgroundColor: color.brandSubtle },
+  composer: { position: 'absolute', left: space[4], right: space[4], flexDirection: 'row', alignItems: 'center', gap: 10 },
+  field: {
+    flex: 1,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
-    backgroundColor: color.surface,
+    gap: 10,
+    paddingLeft: 20,
+    paddingRight: 16,
     borderRadius: radius.pill,
-    padding: 6,
-    paddingLeft: space[4],
+    backgroundColor: palette.white,
     borderWidth: 1,
     borderColor: color.borderSubtle,
   },
-  input: { flex: 1, fontFamily: font.regular, fontSize: 16, color: color.textPrimary, minHeight: 44 },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
-  checkMark: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: color.borderSubtle, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, fontFamily: font.regular, fontSize: 14, color: color.textPrimary, minHeight: 44 },
+  send: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
+  stop: { width: 16, height: 16, borderRadius: 4, backgroundColor: palette.white },
 });
