@@ -7,7 +7,6 @@ import { stepPhoto } from '@/content/photos';
 import { PlannedStep } from '@/logic/plan';
 import { color, radius, space } from '@/theme/tokens';
 
-import { Pop } from './motion';
 import { Card, Chip, IconTile, Meta, Txt } from './ui';
 
 export function StepCard({
@@ -32,9 +31,7 @@ export function StepCard({
       style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}
     >
       {done ? (
-        <Pop on={done}>
-          <IconTile icon="check" size={72} tint={color.successSubtle} />
-        </Pop>
+        <IconTile icon="check" size={72} tint={color.successSubtle} />
       ) : (
         <Image source={stepPhoto(step)} style={{ width: 72, height: 72, borderRadius: radius.lg }} contentFit="cover" accessible={false} />
       )}

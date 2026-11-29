@@ -78,22 +78,24 @@ export function IconButton({
   label: string;
   onMedia?: boolean;
 }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.92);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [
+      {...pressHandlers}
+      style={[
         styles.iconButton,
         onMedia
           ? { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.35)', borderWidth: 1 }
           : { backgroundColor: palette.white, ...shadow.card },
-        pressed && { opacity: 0.8 },
+        pressStyle,
       ]}
     >
       <Feather name={icon} size={20} color={onMedia ? palette.white : palette.ink} />
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

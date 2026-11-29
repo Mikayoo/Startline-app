@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Pop } from '@/components/motion';
+import { Appear, Pop } from '@/components/motion';
 import { Field, SuccessBadge } from '@/components/account';
 import { FooterButton, StickyFooter } from '@/components/layout';
 import { Card, Chip, DemoNotice, IconButton, PillButton, Txt } from '@/components/ui';
@@ -61,6 +61,7 @@ export default function Referral() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + space[3], paddingHorizontal: space[6], paddingBottom: 180, gap: space[4] }}>
         <IconButton icon="x" label="Close" onPress={() => router.back()} />
         <Chip tone="neutral" icon="info" label="Demo mode · nothing is sent" />
+        <Appear key={phase} lift={10} style={{ gap: space[4] }}>
         {phase === 'form' ? (
           <>
             <Txt variant="screenHeading" accessibilityRole="header">
@@ -133,6 +134,7 @@ export default function Referral() {
             </Pressable>
           </>
         )}
+        </Appear>
         <DemoNotice text="The pilot will only send requests through a channel the partner agency and a privacy reviewer have approved." />
       </ScrollView>
       <StickyFooter>
