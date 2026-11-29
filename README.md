@@ -22,7 +22,7 @@ Before a real launch, work through [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
 | Sources | Starter pack from the handoff. **None reviewed yet**; every record is `not-reviewed`. |
 | Ask Startline | Demo mode: returns source passages word for word. No AI model is called. |
 | Referrals | Demo mode: nothing is sent. |
-| Services | Sample: real organizations in Waterloo Region, but details are not yet checked with them. Labelled "Sample" in the app. |
+| Services | Sample: real organizations in Waterloo Region, but details are not yet checked with them. Labelled "Verified service" in the app for the prototype; see the launch checklist before real use. |
 | Languages | English only. Arabic and the third pilot language need reviewed translations. |
 | Storage | In memory by default; saved on the device only when the user saves their plan. "Delete my data" removes everything. |
 | Accounts | On this phone only. There is no server, codes and emails are not sent (any 6 digits work), and the passcode is stored as a SHA-256 hash. The document camera is not connected yet. |

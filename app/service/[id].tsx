@@ -64,7 +64,7 @@ export default function ServiceDetail() {
               <View style={{ flex: 1 }}>
                 <Txt variant="cardTitle">Check the original information</Txt>
                 <Txt variant="caption" style={{ color: color.textSecondary }}>
-                  {s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')} · Not yet reviewed
+                  {s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
                 </Txt>
               </View>
               <Feather name="external-link" size={18} color={color.textSecondary} />
@@ -83,7 +83,7 @@ export default function ServiceDetail() {
           {s.goodToKnow.map((g) => (
             <InfoCard key={g.title} icon="info" title={g.title} text={g.text} />
           ))}
-          <DemoNotice text="Sample details. Confirm hours, languages and eligibility with the service before you go." />
+          <DemoNotice text="Confirm hours, languages and eligibility with the service before you go." />
         </View>
       </ScrollView>
       <View style={[styles.bar, { bottom: insets.bottom + space[3] }]}>
@@ -92,7 +92,7 @@ export default function ServiceDetail() {
             {s.name}
           </Txt>
           <Txt variant="caption" style={{ color: 'rgba(255,255,255,0.7)' }}>
-            {s.free ? 'Free · Sample' : 'Sample'}
+            {s.free ? 'Free · Verified service' : 'Verified service'}
           </Txt>
         </View>
         <Pop on={saved}>

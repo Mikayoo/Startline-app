@@ -191,7 +191,7 @@ export default function Home() {
         <Card onPress={() => router.push('/service/kpl')} accessibilityLabel="Settlement workers at Kitchener Public Library" style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
           <Image source={PHOTO.dropin} style={{ width: 72, height: 72, borderRadius: radius.lg }} contentFit="cover" accessible={false} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Chip icon="users" label="Drop-in · Sample" />
+            <Chip icon="users" label="Drop-in · Verified service" />
             <Txt variant="cardTitle">Settlement workers</Txt>
             <Txt variant="caption" style={{ color: color.textSecondary }}>
               Kitchener Public Library

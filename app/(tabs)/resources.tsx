@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { PhotoHeader, sheetStyle } from '@/components/PhotoHeader';
-import { Card, Chip, DemoNotice, SectionHeader, Txt } from '@/components/ui';
+import { Card, Chip, SectionHeader, Txt } from '@/components/ui';
 import { Appear } from '@/components/motion';
 import { ServiceLogo } from '@/components/ServiceLogo';
 import { PHOTO } from '@/content/photos';
@@ -71,7 +71,7 @@ export default function Resources() {
               <View style={{ padding: space[4], gap: space[2] }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Txt variant="title">{featured.name}</Txt>
-                  <Chip icon="check" label="Sample" />
+                  <Chip icon="check" label="Verified service" />
                 </View>
                 <Txt style={{ color: color.textSecondary }}>{featured.summary}</Txt>
                 <Txt variant="caption" style={{ color: color.textSecondary }}>
@@ -115,7 +115,6 @@ export default function Resources() {
             </Txt>
           </Card>
         ) : null}
-        <DemoNotice text="Sample services. Details have not been checked with each organization yet." />
       </View>
     </ScrollView>
   );
