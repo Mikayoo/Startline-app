@@ -445,7 +445,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.borderSubtle,
   },
-  input: { flex: 1, fontFamily: font.regular, fontSize: 14, color: color.textPrimary, minHeight: 44 },
+  // The field's pill already shows focus; drop the browser's rectangle on web.
+  input: { flex: 1, fontFamily: font.regular, fontSize: 14, color: color.textPrimary, minHeight: 44, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   send: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
   stop: { width: 16, height: 16, borderRadius: 4, backgroundColor: palette.white },
 });
