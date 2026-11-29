@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/motion';
 import { Field } from '@/components/account';
 import { InfoCard } from '@/components/InfoCard';
 import { MonthPicker } from '@/components/MonthPicker';
@@ -44,7 +45,8 @@ export default function Dates() {
       </Txt>
 
       {dates.map((d) => (
-        <Card key={d.id} style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
+        <Appear key={d.id}>
+        <Card style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
           <View style={styles.dateBadge}>
             <Feather name={d.kind === 'official' ? 'file-text' : d.kind === 'appointment' ? 'calendar' : 'bell'} size={18} color={color.textBrand} />
           </View>
@@ -56,9 +58,11 @@ export default function Dates() {
           </View>
           <IconButton icon="trash-2" label={`Remove ${d.title}`} onPress={() => removeDate(d.id)} />
         </Card>
+        </Appear>
       ))}
 
       {adding ? (
+        <Appear lift={12}>
         <Card style={{ gap: space[3] }}>
           <Txt variant="cardTitle">Add a date</Txt>
           <Field label="What is it?" value={title} onChangeText={setTitle} placeholder="For example, IRB hearing" autoFocus />
@@ -93,6 +97,7 @@ export default function Dates() {
           ) : null}
           <PillButton tone="ghost" label="Cancel" onPress={reset} />
         </Card>
+        </Appear>
       ) : (
         <PillButton label={dates.length ? 'Add another date' : 'Add a date'} arrow onPress={() => setAdding(true)} />
       )}

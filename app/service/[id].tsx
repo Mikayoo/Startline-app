@@ -4,6 +4,7 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InfoCard } from '@/components/InfoCard';
+import { Pop } from '@/components/motion';
 import { PhotoHeader, sheetStyle } from '@/components/PhotoHeader';
 import { Card, Chip, DemoNotice, IconName, PillButton, Txt } from '@/components/ui';
 import { getService } from '@/content/services';
@@ -94,7 +95,9 @@ export default function ServiceDetail() {
             {s.free ? 'Free · Sample' : 'Sample'}
           </Txt>
         </View>
-        <PillButton tone="inverse" label={saved ? 'Saved' : 'Save to My Path'} arrow={!saved} style={{ paddingHorizontal: space[5] }} onPress={() => toggleService(s.id)} />
+        <Pop on={saved}>
+          <PillButton tone="inverse" label={saved ? 'Saved' : 'Save to My Path'} arrow={!saved} style={{ paddingHorizontal: space[5] }} onPress={() => toggleService(s.id)} />
+        </Pop>
       </View>
     </View>
   );

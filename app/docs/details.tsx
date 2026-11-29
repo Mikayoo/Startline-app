@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { AccountScreen, Field, NoteCard } from '@/components/account';
 import { Chip, Txt } from '@/components/ui';
+import { Appear } from '@/components/motion';
 import { DocumentDetails, maskId, SAMPLE_READ } from '@/content/documents';
 import { color, space } from '@/theme/tokens';
 
@@ -22,7 +23,12 @@ export default function Details() {
       secondary={{ label: 'Retake photo', onPress: () => router.replace('/docs/scan') }}
     >
       <Chip tone="brand" icon="smartphone" label="Read on this phone" />
-      <Field label="Name" value={d.name} onChangeText={set('name')} autoComplete="off" />
+      {/* The details arrive in reading order, the way Startline read them, so the
+          one it was unsure about lands last and gets its own beat. */}
+      <Appear delay={150}>
+        <Field label="Name" value={d.name} onChangeText={set('name')} autoComplete="off" />
+      </Appear>
+      <Appear delay={400}>
       {showId ? (
         <Field label="Client ID (UCI)" value={d.uci} onChangeText={set('uci')} keyboardType="number-pad" autoComplete="off" />
       ) : (
@@ -32,15 +38,20 @@ export default function Details() {
           </View>
         </Pressable>
       )}
-      <View style={{ gap: space[1] }}>
+      </Appear>
+      <Appear delay={650} style={{ gap: space[1] }}>
         <Field label="Expiry date" value={d.expiry} onChangeText={set('expiry')} autoComplete="off" />
         {SAMPLE_READ.unsure.includes('expiry') ? (
-          <Txt variant="caption" style={{ color: color.warning }}>
-            Please check. This part of the photo was hard to read.
-          </Txt>
+          <Appear delay={1050} lift={4}>
+            <Txt variant="caption" style={{ color: color.warning }} accessibilityLiveRegion="polite">
+              Please check. This part of the photo was hard to read.
+            </Txt>
+          </Appear>
         ) : null}
-      </View>
-      <NoteCard icon="lock">Used once to show steps that apply to you, then deleted. Nothing is saved.</NoteCard>
+      </Appear>
+      <Appear delay={1400}>
+        <NoteCard icon="lock">Used once to show steps that apply to you, then deleted. Nothing is saved.</NoteCard>
+      </Appear>
     </AccountScreen>
   );
 }

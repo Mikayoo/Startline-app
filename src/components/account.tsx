@@ -1,13 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
-import { ReactNode, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, TextInputInstance, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, control, font, palette, radius, shadow, space } from '@/theme/tokens';
 
 import { FooterButton, StickyFooter } from './layout';
+import { Pop, Shake, usePressScale } from './motion';
 import { IconButton, IconName, PillButton, Txt } from './ui';
 
 export const PASSCODE_LENGTH = 6;
@@ -143,7 +144,9 @@ export function CodeInput({ value, onChange }: { value: string; onChange: (v: st
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         {Array.from({ length: 6 }).map((_, i) => (
           <View key={i} style={[styles.digit, i === value.length && styles.fieldActive]}>
-            <Txt variant="screenHeading">{value[i] ?? ''}</Txt>
+            <Pop on={!!value[i]}>
+              <Txt variant="screenHeading">{value[i] ?? ''}</Txt>
+            </Pop>
           </View>
         ))}
       </View>
@@ -162,13 +165,16 @@ export function CodeInput({ value, onChange }: { value: string; onChange: (v: st
   );
 }
 
-export function PasscodeDots({ count }: { count: number }) {
+// `errors` counts wrong attempts: each new one shakes the dots.
+export function PasscodeDots({ count, errors = 0 }: { count: number; errors?: number }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[4] }} accessibilityLabel={`${count} of ${PASSCODE_LENGTH} digits entered`}>
-      {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
-        <View key={i} style={[styles.dot, i < count && styles.dotOn]} />
-      ))}
-    </View>
+    <Shake trigger={errors}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[4] }} accessibilityLabel={`${count} of ${PASSCODE_LENGTH} digits entered`}>
+        {Array.from({ length: PASSCODE_LENGTH }).map((_, i) => (
+          <Pop key={i} on={i < count} style={[styles.dot, i < count && styles.dotOn]} />
+        ))}
+      </View>
+    </Shake>
   );
 }
 
@@ -181,24 +187,27 @@ export function Keypad({ value, onChange }: { value: string; onChange: (v: strin
         k === '' ? (
           <View key={i} style={styles.keySpace} />
         ) : (
-          <Pressable
-            key={i}
-            accessibilityRole="button"
-            accessibilityLabel={k === 'del' ? 'Delete' : k}
-            onPress={() => onChange(k === 'del' ? value.slice(0, -1) : (value + k).slice(0, PASSCODE_LENGTH))}
-            style={({ pressed }) => [k === 'del' ? styles.keySpace : styles.key, pressed && { opacity: 0.6 }]}
-          >
-            {k === 'del' ? (
-              <Txt variant="label" style={{ color: color.textSecondary }}>
-                Delete
-              </Txt>
-            ) : (
-              <Txt variant="screenHeading">{k}</Txt>
-            )}
-          </Pressable>
+          <Key key={i} k={k} onPress={() => onChange(k === 'del' ? value.slice(0, -1) : (value + k).slice(0, PASSCODE_LENGTH))} />
         ),
       )}
     </View>
+  );
+}
+
+function Key({ k, onPress }: { k: string; onPress: () => void }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.92);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={k === 'del' ? 'Delete' : k} onPress={onPress} {...pressHandlers}>
+      <Animated.View style={[k === 'del' ? styles.keySpace : styles.key, pressStyle]}>
+        {k === 'del' ? (
+          <Txt variant="label" style={{ color: color.textSecondary }}>
+            Delete
+          </Txt>
+        ) : (
+          <Txt variant="screenHeading">{k}</Txt>
+        )}
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -223,11 +232,24 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   );
 }
 
+// Lands with a spring, then the tick follows: the moment something is done.
 export function SuccessBadge() {
+  const [on, setOn] = useState(false);
+  const [tick, setTick] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setOn(true), 80);
+    const b = setTimeout(() => setTick(true), 280);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, []);
   return (
-    <View style={styles.success}>
-      <Feather name="check" size={40} color={palette.white} />
-    </View>
+    <Pop on={on} style={[styles.success, { opacity: on ? 1 : 0 }]}>
+      <Pop on={tick} style={{ opacity: tick ? 1 : 0 }}>
+        <Feather name="check" size={40} color={palette.white} />
+      </Pop>
+    </Pop>
   );
 }
 

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FooterButton, QuestionScreen, useNext } from '@/components/layout';
 import { Txt } from '@/components/ui';
+import { Appear, Pop } from '@/components/motion';
 import { Priority, PRIORITY_OPTIONS } from '@/content/steps';
 import { MAX_PRIORITIES } from '@/logic/plan';
 import { useApp } from '@/state/AppState';
@@ -40,11 +41,11 @@ export default function Priorities() {
         <Txt variant="label" style={{ color: color.textSecondary, letterSpacing: 0.4 }}>
           YOUR TOP PRIORITIES
         </Txt>
-        <View style={[styles.count, !count && { backgroundColor: color.borderSubtle }]} accessibilityLiveRegion="polite">
-          <Txt variant="label" style={{ color: count ? palette.white : color.textSecondary }}>
+        <Pop on={count > 0} style={[styles.count, !count && { backgroundColor: color.borderSubtle }]}>
+          <Txt key={count} variant="label" style={{ color: count ? palette.white : color.textSecondary }} accessibilityLiveRegion="polite">
             {count} of {MAX_PRIORITIES}
           </Txt>
-        </View>
+        </Pop>
       </View>
       <View style={styles.grid}>
         {PRIORITY_OPTIONS.map((p) => {
@@ -66,9 +67,9 @@ export default function Priorities() {
                 <View style={[styles.icon, on && { backgroundColor: palette.white }]}>
                   <Feather name={p.icon as never} size={18} color={color.textBrand} />
                 </View>
-                <View style={[styles.mark, on && styles.markOn]}>
+                <Pop on={on} style={[styles.mark, on && styles.markOn]}>
                   {on ? <Feather name="check" size={13} color={color.actionPrimary} /> : null}
-                </View>
+                </Pop>
               </View>
               <Txt variant="cardTitle" style={on ? { color: palette.white } : undefined}>
                 {p.label}
@@ -84,13 +85,17 @@ export default function Priorities() {
         </Pressable>
       </View>
       {suggested ? (
-        <Txt variant="caption" style={{ color: color.textSecondary }} accessibilityLiveRegion="polite">
-          We picked these from your answers. Tap any tile to change them.
-        </Txt>
+        <Appear lift={4}>
+          <Txt variant="caption" style={{ color: color.textSecondary }} accessibilityLiveRegion="polite">
+            We picked these from your answers. Tap any tile to change them.
+          </Txt>
+        </Appear>
       ) : full ? (
-        <Txt variant="caption" style={{ color: color.textSecondary }}>
-          Remove one to pick another.
-        </Txt>
+        <Appear lift={4}>
+          <Txt variant="caption" style={{ color: color.textSecondary }}>
+            Remove one to pick another.
+          </Txt>
+        </Appear>
       ) : null}
     </QuestionScreen>
   );

@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip, IconButton, Txt } from '@/components/ui';
+import { usePressScale } from '@/components/motion';
 import { palette, radius, space } from '@/theme/tokens';
 
 // v3.1 "56 Scan document". Prototype: the camera isn't connected yet, so the
@@ -35,9 +36,7 @@ export default function Scan() {
               Upload
             </Txt>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={capture} style={styles.shutter}>
-            <View style={styles.shutterInner} />
-          </Pressable>
+          <Shutter onPress={capture} />
           <Txt variant="label" style={{ color: palette.white, width: 80, textAlign: 'right' }}>
             Flash off
           </Txt>
@@ -47,6 +46,15 @@ export default function Scan() {
         </Txt>
       </View>
     </View>
+  );
+}
+
+function Shutter({ onPress }: { onPress: () => void }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.86);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={onPress} {...pressHandlers} style={styles.shutter}>
+      <Animated.View style={[styles.shutterInner, pressStyle]} />
+    </Pressable>
   );
 }
 

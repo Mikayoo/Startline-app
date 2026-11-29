@@ -4,6 +4,8 @@ import { Pressable, StyleProp, StyleSheet, Text, TextProps, TextStyle, View, Vie
 
 import { color, control, palette, radius, shadow, space, type } from '@/theme/tokens';
 
+import { AnimatedPressable, Pop, usePressScale } from './motion';
+
 export type IconName = ComponentProps<typeof Feather>['name'];
 
 type Variant = keyof typeof type;
@@ -39,26 +41,29 @@ export function PillButton({
     ghostInverse: 'transparent',
   }[tone];
   const fg = tone === 'primary' || tone === 'ghostInverse' ? palette.white : tone === 'ghost' ? color.textBrand : palette.ink;
+  const { pressHandlers, pressStyle } = usePressScale();
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityHint={accessibilityHint}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      {...pressHandlers}
+      style={[
         styles.pill,
-        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, opacity: disabled ? 0.45 : 1 },
         tone === 'ghost' && { borderWidth: 1, borderColor: color.borderBrand },
         tone === 'ghostInverse' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
         style,
+        pressStyle,
       ]}
     >
       <Txt variant="button" style={{ color: fg }}>
         {label}
       </Txt>
       {arrow ? <Feather name="arrow-right" size={18} color={fg} /> : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -128,16 +133,12 @@ export function Card({ children, style, onPress, accessibilityLabel, selected }:
   selected?: boolean;
 }) {
   const body = [styles.card, selected && styles.cardSelected, style];
+  const { pressHandlers, pressStyle } = usePressScale(0.98);
   if (!onPress) return <View style={body}>{children}</View>;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={({ pressed }) => [body, pressed && { opacity: 0.9 }]}
-    >
+    <AnimatedPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} {...pressHandlers} style={[body, pressStyle]}>
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -157,12 +158,14 @@ export function OptionCard({
   onPress: () => void;
   multi?: boolean;
 }) {
+  const { pressHandlers, pressStyle } = usePressScale(0.98);
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={multi ? { checked: selected } : { selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && { opacity: 0.9 }]}
+      {...pressHandlers}
+      style={[styles.option, selected && styles.optionSelected, pressStyle]}
     >
       {icon ? (
         <View style={[styles.optionIcon, selected && { backgroundColor: palette.white }]}>
@@ -177,10 +180,10 @@ export function OptionCard({
           </Txt>
         ) : null}
       </View>
-      <View style={[multi ? styles.check : styles.radio, selected && styles.markOn]}>
+      <Pop on={selected} style={[multi ? styles.check : styles.radio, selected && styles.markOn]}>
         {selected ? multi ? <Feather name="check" size={14} color={palette.white} /> : <View style={styles.radioDot} /> : null}
-      </View>
-    </Pressable>
+      </Pop>
+    </AnimatedPressable>
   );
 }
 

@@ -2,13 +2,14 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Citation } from '@/logic/answer';
 import { color, font, palette, radius, shadow, space } from '@/theme/tokens';
 
+import { Appear, Fill, SlidingPill } from './motion';
 import { IconButton, IconName, PillButton, Txt } from './ui';
 
 export const STEP_ICON: Record<string, IconName> = {
@@ -49,9 +50,14 @@ export function QuestionScreen({
       <View style={styles.qTop}>
         <IconButton icon="arrow-left" label="Back" onPress={onBack ?? (() => router.back())} />
         <View style={styles.dashes} accessibilityLabel={`Question ${Math.min(step, total)} of ${total}`} accessibilityRole="progressbar">
-          {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={[styles.dash, i < step && styles.dashOn]} />
-          ))}
+          {Array.from({ length: total }, (_, i) =>
+            // The dash for this question fills as the screen arrives; earlier ones are already full.
+            i === step - 1 ? (
+              <FillOnMount key={i} />
+            ) : (
+              <View key={i} style={[styles.dash, i < step && styles.dashOn]} />
+            ),
+          )}
         </View>
         <View style={styles.stepChip}>
           <Txt variant="label" style={{ color: color.textPrimary }}>
@@ -69,6 +75,15 @@ export function QuestionScreen({
       <View style={[styles.footer, { paddingBottom: insets.bottom + space[4] }]}>{footer}</View>
     </View>
   );
+}
+
+function FillOnMount() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(true), 120);
+    return () => clearTimeout(t);
+  }, []);
+  return <Fill on={on} color={color.actionPrimary} track={color.borderSubtle} style={styles.dash} />;
 }
 
 // Small print with a lock, used for "Why we ask" and privacy notes.
@@ -139,9 +154,11 @@ export function FooterButton({ hint, ...props }: Parameters<typeof PillButton>[0
   return (
     <>
       {props.disabled && hint ? (
-        <Txt variant="caption" style={{ color: color.textSecondary, textAlign: 'center' }} accessibilityLiveRegion="polite">
-          {hint}
-        </Txt>
+        <Appear lift={4} duration={260}>
+          <Txt variant="caption" style={{ color: color.textSecondary, textAlign: 'center' }} accessibilityLiveRegion="polite">
+            {hint}
+          </Txt>
+        </Appear>
       ) : null}
       <PillButton {...props} style={[{ alignSelf: 'stretch' }, props.style]} />
     </>
@@ -169,6 +186,8 @@ export function PillTabBar({ state, emitter, navigateToTab }: BottomTabBarProps)
   return (
     <View pointerEvents="box-none" style={[styles.tabWrap, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
       <View style={styles.tabBar} accessibilityRole="tablist">
+        {/* The active pill slides to the tab you pick instead of jumping. */}
+        <SlidingPill index={state.index} count={state.routes.length} width={64} step={66} style={styles.tabPill} />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const name = route.name;
@@ -182,7 +201,7 @@ export function PillTabBar({ state, emitter, navigateToTab }: BottomTabBarProps)
                 const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !e.defaultPrevented) navigateToTab(route.key);
               }}
-              style={[styles.tab, focused && styles.tabActive]}
+              style={styles.tab}
             >
               {name === 'ask' ? (
                 <MaterialCommunityIcons name="creation-outline" size={24} color={focused ? palette.white : palette.navInactive} />
@@ -255,5 +274,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
   },
-  tabActive: { backgroundColor: palette.navActive },
+  tabPill: { top: 6, left: 6, height: 58, borderRadius: radius.pill, backgroundColor: palette.navActive },
 });

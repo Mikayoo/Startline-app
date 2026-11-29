@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 
 import { PhotoHeader, sheetStyle } from '@/components/PhotoHeader';
 import { Card, Chip, DemoNotice, SectionHeader, Txt } from '@/components/ui';
+import { Appear } from '@/components/motion';
 import { ServiceLogo } from '@/components/ServiceLogo';
 import { PHOTO } from '@/content/photos';
 import { Service, SERVICE_TOPICS, servicesHere } from '@/content/services';
@@ -64,6 +65,7 @@ export default function Resources() {
         {featured ? (
           <>
             <SectionHeader title="A place to start" />
+            <Appear key={`f-${topic}-${featured.id}`}>
             <Pressable accessibilityRole="button" onPress={() => router.push(`/service/${featured.id}`)} style={styles.featured}>
               <Image source={featured.photo} style={styles.featuredPhoto} contentFit="cover" accessible={false} />
               <View style={{ padding: space[4], gap: space[2] }}>
@@ -77,12 +79,14 @@ export default function Resources() {
                 </Txt>
               </View>
             </Pressable>
+            </Appear>
           </>
         ) : null}
 
         {list.length > 1 ? <SectionHeader title="More services" /> : null}
-        {list.slice(1).map((s) => (
-          <Card key={s.id} onPress={() => router.push(`/service/${s.id}`)} accessibilityLabel={`${s.name}. ${s.subtitle}`} style={{ gap: space[2] }}>
+        {list.slice(1).map((s, i) => (
+          <Appear key={`${topic}-${s.id}`} delay={80 + Math.min(i, 5) * 60}>
+          <Card onPress={() => router.push(`/service/${s.id}`)} accessibilityLabel={`${s.name}. ${s.subtitle}`} style={{ gap: space[2] }}>
             <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
               <ServiceLogo service={s} />
               <View style={{ flex: 1 }}>
@@ -100,6 +104,7 @@ export default function Resources() {
               ))}
             </View>
           </Card>
+          </Appear>
         ))}
         {list.length === 0 ? (
           <Card style={{ gap: space[2] }}>
