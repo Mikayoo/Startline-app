@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Field } from '@/components/account';
+import { Pop } from '@/components/motion';
+import { Field, SuccessBadge } from '@/components/account';
 import { FooterButton, StickyFooter } from '@/components/layout';
 import { Card, Chip, DemoNotice, IconButton, PillButton, Txt } from '@/components/ui';
 import { PRIORITY_OPTIONS } from '@/content/steps';
@@ -42,9 +43,7 @@ export default function Referral() {
   if (phase === 'sent') {
     return (
       <View style={[styles.root, { paddingTop: insets.top + space[8], paddingHorizontal: space[6], gap: space[4] }]}>
-        <View style={styles.done}>
-          <Feather name="check" size={32} color={palette.white} />
-        </View>
+        <SuccessBadge />
         <Txt variant="screenHeading" accessibilityRole="header">
           Request ready (demo)
         </Txt>
@@ -129,7 +128,7 @@ export default function Referral() {
               onPress={() => setConsent((c) => !c)}
               style={styles.consent}
             >
-              <View style={[styles.box, consent && styles.boxOn]}>{consent ? <Feather name="check" size={14} color={palette.white} /> : null}</View>
+              <Pop on={consent} style={[styles.box, consent && styles.boxOn]}>{consent ? <Feather name="check" size={14} color={palette.white} /> : null}</Pop>
               <Txt style={{ flex: 1 }}>I agree to share these details with the partner agency so they can contact me.</Txt>
             </Pressable>
           </>
@@ -160,5 +159,4 @@ const styles = StyleSheet.create({
   consent: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start', padding: space[4], borderRadius: radius.card, backgroundColor: color.surface },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: color.borderDefault, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: color.actionPrimary, borderColor: color.actionPrimary },
-  done: { width: 64, height: 64, borderRadius: 32, backgroundColor: color.success, alignItems: 'center', justifyContent: 'center' },
 });

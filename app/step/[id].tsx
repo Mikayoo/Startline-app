@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SourceCard, STEP_ICON, StickyFooter } from '@/components/layout';
 import { InfoCard } from '@/components/InfoCard';
+import { Appear, Pop } from '@/components/motion';
 import { PhotoHeader } from '@/components/PhotoHeader';
 import { Card, Chip, DemoNotice, Meta, PillButton, Txt } from '@/components/ui';
 import { stepPhoto } from '@/content/photos';
@@ -20,6 +21,8 @@ export default function StepDetail() {
   const insets = useSafeAreaInsets();
   const { plan, profile, done, toggleDone } = useApp();
   const [reported, setReported] = useState(false);
+  // Only celebrate a step marked done on this visit, not one done before.
+  const [justDone, setJustDone] = useState(false);
   const step = STEPS[id ?? ''];
 
   if (!step) {
@@ -145,8 +148,28 @@ export default function StepDetail() {
         </View>
       </ScrollView>
       <StickyFooter>
+        {justDone && isDone ? (
+          <Appear lift={8} style={styles.doneRow}>
+            <Pop on={justDone} style={styles.doneTick}>
+              <Feather name="check" size={16} color={palette.white} />
+            </Pop>
+            <Txt variant="cardTitle" style={{ flex: 1 }} accessibilityLiveRegion="polite">
+              Step done. Your path is updated.
+            </Txt>
+            <Txt variant="caption" style={{ color: color.textSecondary }}>
+              {plan.steps.filter((s) => done.has(s.step.id)).length} of {plan.steps.length}
+            </Txt>
+          </Appear>
+        ) : null}
         <PillButton label="Explore local support" arrow onPress={() => router.push('/(tabs)/resources')} />
-        <PillButton tone={isDone ? 'ghost' : 'secondary'} label={isDone ? 'Mark as not done' : 'Mark step as done'} onPress={() => toggleDone(step.id)} />
+        <PillButton
+          tone={isDone ? 'ghost' : 'secondary'}
+          label={isDone ? 'Mark as not done' : 'Mark step as done'}
+          onPress={() => {
+            setJustDone(!isDone);
+            toggleDone(step.id);
+          }}
+        />
       </StickyFooter>
     </View>
   );
@@ -173,5 +196,7 @@ const styles = StyleSheet.create({
   why: { flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: color.brandSubtle },
   docsRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderSubtle },
   bulletRow: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderRadius: radius.lg, backgroundColor: color.successSubtle },
+  doneTick: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.success, alignItems: 'center', justifyContent: 'center' },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.actionPrimary, alignItems: 'center', justifyContent: 'center' },
 });

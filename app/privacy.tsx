@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { maskContact, TextLink } from '@/components/account';
+import { Appear } from '@/components/motion';
+import { maskContact, NoteCard, TextLink } from '@/components/account';
 import { Card, DemoNotice, IconButton, PillButton, Txt } from '@/components/ui';
 import { useApp } from '@/state/AppState';
 import { color, space } from '@/theme/tokens';
@@ -73,6 +74,13 @@ export default function Privacy() {
           Startline never asks for your address or your case number. Your name is optional and stays on this phone. Document photos and the details read from them are used once, then deleted, and never kept.
         </Txt>
       </Card>
+      {deleted ? (
+        <Appear lift={6}>
+          <NoteCard icon="check" tone="success">
+            Everything Startline kept on this phone has been deleted.
+          </NoteCard>
+        </Appear>
+      ) : null}
       <PillButton
         tone="ghost"
         label={deleted ? 'Your data was deleted' : 'Delete my data'}

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PillButton, Txt } from '@/components/ui';
 import { useApp } from '@/state/AppState';
+import { Pop } from '@/components/motion';
 import { color, palette, radius, shadow, space } from '@/theme/tokens';
 
 // v3.1 "01 Welcome & language". Only English is switched on in the
@@ -79,9 +80,9 @@ export default function Intro() {
                       {l.helper}
                     </Txt>
                   </View>
-                  <View style={[styles.radio, selected && styles.radioOn]}>
+                  <Pop on={selected} style={[styles.radio, selected && styles.radioOn]}>
                     {selected ? <Feather name="check" size={13} color={palette.white} /> : null}
-                  </View>
+                  </Pop>
                 </Pressable>
               );
             })}

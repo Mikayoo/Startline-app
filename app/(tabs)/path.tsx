@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StepCard } from '@/components/StepCard';
+import { Appear, Fill, SlidingPill } from '@/components/motion';
 import { Chip, DemoNotice, Txt } from '@/components/ui';
 import { placeLabel, PlannedStep, RULES_VERSION } from '@/logic/plan';
 import { useApp } from '@/state/AppState';
@@ -23,6 +24,7 @@ export default function Path() {
   const finished = plan.steps.filter((s) => done.has(s.step.id)).length;
 
   const [stage, setStage] = useState<PlannedStep['stage']>('now');
+  const [segW, setSegW] = useState(0);
   const items = plan.steps.filter((s) => s.stage === stage);
   const current = STAGES.find((s) => s.id === stage)!;
 
@@ -50,11 +52,12 @@ export default function Path() {
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="progressbar" accessibilityLabel={`${finished} of ${total} steps done`}>
           {plan.steps.map((s) => (
-            <View key={s.step.id} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: done.has(s.step.id) ? palette.teal300 : 'rgba(255,255,255,0.2)' }} />
+            <Fill key={s.step.id} on={done.has(s.step.id)} color={palette.teal300} track="rgba(255,255,255,0.2)" style={{ flex: 1, height: 4, borderRadius: 2 }} />
           ))}
         </View>
       </LinearGradient>
-      <View style={{ flexDirection: 'row', backgroundColor: palette.white, borderRadius: radius.pill, padding: 4 }}>
+      <View style={{ flexDirection: 'row', backgroundColor: palette.white, borderRadius: radius.pill, padding: 4 }} onLayout={(e) => setSegW((e.nativeEvent.layout.width - 8) / STAGES.length)}>
+        <SlidingPill index={STAGES.findIndex((s) => s.id === stage)} count={STAGES.length} width={segW} style={{ top: 4, left: 4, bottom: 4, borderRadius: radius.pill, backgroundColor: palette.teal700 }} />
         {STAGES.map((st) => {
           const count = plan.steps.filter((s) => s.stage === st.id).length;
           const on = st.id === stage;
@@ -64,7 +67,7 @@ export default function Path() {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={() => setStage(st.id)}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: space[3], borderRadius: radius.pill, backgroundColor: on ? palette.teal700 : 'transparent' }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: space[3], borderRadius: radius.pill }}
             >
               <Txt variant="button" style={{ color: on ? palette.white : color.textSecondary }}>
                 {st.title} · {count}
@@ -76,8 +79,10 @@ export default function Path() {
       <Txt variant="label" style={{ color: color.textSecondary }}>
         {current.helper}
       </Txt>
-      {items.map((item) => (
-        <StepCard key={item.step.id} item={item} index={plan.steps.indexOf(item)} done={done.has(item.step.id)} place={place} highlight={stage === 'now' && item === items.find((i) => !done.has(i.step.id))} />
+      {items.map((item, i) => (
+        <Appear key={`${stage}-${item.step.id}`} delay={i * 70}>
+          <StepCard item={item} index={plan.steps.indexOf(item)} done={done.has(item.step.id)} place={place} highlight={stage === 'now' && item === items.find((x) => !done.has(x.step.id))} />
+        </Appear>
       ))}
       {items.length === 0 ? <Txt style={{ color: color.textSecondary }}>Nothing here yet. New steps appear as you move forward.</Txt> : null}
       <DemoNotice text={`Plan rules ${RULES_VERSION}. Prototype content, not yet reviewed by a caseworker.`} />

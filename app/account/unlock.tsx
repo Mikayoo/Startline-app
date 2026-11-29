@@ -13,6 +13,7 @@ export default function Unlock() {
   const { account, unlock } = useApp();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState(0);
 
   const done = useCallback(() => {
     unlock();
@@ -34,6 +35,7 @@ export default function Unlock() {
       if (h === account.passcodeHash) done();
       else {
         setError('That passcode is not right. Try again.');
+        setErrors((n) => n + 1);
         setCode('');
       }
     });
@@ -41,7 +43,7 @@ export default function Unlock() {
 
   return (
     <AccountScreen back={false} icon="lock" title="Enter your passcode" helper={account?.name ? `Welcome back, ${account.name}.` : 'Welcome back.'}>
-      <PasscodeDots count={code.length} />
+      <PasscodeDots count={code.length} errors={errors} />
       {error ? (
         <Txt variant="caption" style={{ color: color.error, textAlign: 'center' }} accessibilityLiveRegion="polite">
           {error}

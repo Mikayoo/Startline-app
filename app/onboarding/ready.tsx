@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PhotoHero } from '@/components/layout';
 import { StepCard } from '@/components/StepCard';
+import { Appear } from '@/components/motion';
 import { Chip, DemoNotice, IconButton, PillButton, SectionHeader, Txt } from '@/components/ui';
 import { placeLabel } from '@/logic/plan';
 import { useApp } from '@/state/AppState';
@@ -50,7 +51,9 @@ export default function PlanReady() {
           />
           <View style={{ gap: space[3] }}>
             {now.map((item, i) => (
-              <StepCard key={item.step.id} item={item} index={i} done={done.has(item.step.id)} place={place} highlight={i === 0} />
+              <Appear key={item.step.id} delay={250 + i * 140} lift={16} duration={560}>
+                <StepCard item={item} index={i} done={done.has(item.step.id)} place={place} highlight={i === 0} />
+              </Appear>
             ))}
           </View>
           {!plan.localSamples ? (
@@ -60,8 +63,10 @@ export default function PlanReady() {
             <>
               <SectionHeader title="Waiting in My Path" />
               <View style={{ gap: space[3] }}>
-                {waiting.map((item) => (
-                  <StepCard key={item.step.id} item={item} index={plan.steps.indexOf(item)} done={done.has(item.step.id)} place={place} />
+                {waiting.map((item, i) => (
+                  <Appear key={item.step.id} delay={250 + (now.length + i) * 100}>
+                    <StepCard item={item} index={plan.steps.indexOf(item)} done={done.has(item.step.id)} place={place} />
+                  </Appear>
                 ))}
               </View>
             </>

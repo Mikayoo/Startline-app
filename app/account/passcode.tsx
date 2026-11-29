@@ -12,6 +12,7 @@ export default function Passcode() {
   const { draft, setDraft, updateAccount, unlock } = useApp();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState(0);
 
   useEffect(() => {
     if (code.length < PASSCODE_LENGTH) return;
@@ -23,6 +24,7 @@ export default function Passcode() {
     }
     if (code !== draft.pendingPasscode) {
       setError("Those didn't match. Try again.");
+      setErrors((n) => n + 1);
       setCode('');
       return;
     }
@@ -44,7 +46,7 @@ export default function Passcode() {
       title={stage === 'create' ? 'Create a passcode' : 'Confirm your passcode'}
       helper={stage === 'create' ? 'Choose 6 digits to keep your information private on this phone.' : 'Enter the same 6 digits again.'}
     >
-      <PasscodeDots count={code.length} />
+      <PasscodeDots count={code.length} errors={errors} />
       {error ? (
         <Txt variant="caption" style={{ color: color.error, textAlign: 'center' }} accessibilityLiveRegion="polite">
           {error}

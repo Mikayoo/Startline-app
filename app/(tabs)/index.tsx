@@ -12,6 +12,7 @@ import { getSource } from '@/content/sources';
 import { daysUntil, formatDate, whenLabel } from '@/logic/dates';
 import { placeLabel } from '@/logic/plan';
 import { useApp } from '@/state/AppState';
+import { Fill } from '@/components/motion';
 import { color, palette, radius, shadow, space } from '@/theme/tokens';
 
 const QUICK: { icon: IconName; label: string; href: '/dates' | '/saved' | '/help' }[] = [
@@ -82,7 +83,7 @@ export default function Home() {
                   </Txt>
                   <View style={{ flexDirection: 'row', gap: 4 }}>
                     {nowSteps.map((s) => (
-                      <View key={s.step.id} style={[styles.dash, done.has(s.step.id) && { backgroundColor: palette.white }]} />
+                      <Fill key={s.step.id} on={done.has(s.step.id)} color={palette.white} track="rgba(255,255,255,0.35)" style={styles.dash} />
                     ))}
                   </View>
                 </View>
