@@ -1,4 +1,4 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -10,6 +10,7 @@ import { Citation } from '@/logic/answer';
 import { color, font, palette, radius, shadow, space } from '@/theme/tokens';
 
 import { Appear, Fill, SlidingPill } from './motion';
+import { StartlineIcon, StartlineIconName } from './StartlineIcon';
 import { IconButton, IconName, PillButton, Txt } from './ui';
 
 export const STEP_ICON: Record<string, IconName> = {
@@ -165,11 +166,13 @@ export function FooterButton({ hint, ...props }: Parameters<typeof PillButton>[0
   );
 }
 
-const TAB_ICON: Record<string, IconName> = {
-  index: 'home',
-  path: 'map',
-  resources: 'book-open',
-  profile: 'user',
+// Tab icons from the Startline icon set, as in "Startline / Bottom Navigation".
+const TAB_ICON: Record<string, StartlineIconName> = {
+  index: 'Home',
+  path: 'Route',
+  ask: 'Sparkle',
+  resources: 'Book',
+  profile: 'User',
 };
 
 const TAB_LABEL: Record<string, string> = {
@@ -203,11 +206,7 @@ export function PillTabBar({ state, emitter, navigateToTab }: BottomTabBarProps)
               }}
               style={styles.tab}
             >
-              {name === 'ask' ? (
-                <MaterialCommunityIcons name="creation-outline" size={24} color={focused ? palette.white : palette.navInactive} />
-              ) : (
-                <Feather name={TAB_ICON[name] ?? 'circle'} size={24} color={focused ? palette.white : palette.navInactive} />
-              )}
+              <StartlineIcon name={TAB_ICON[name] ?? 'Home'} size={24} color={focused ? palette.white : palette.navInactive} />
               <Txt variant="label" numberOfLines={1} style={{ color: focused ? palette.white : color.textSecondary, fontSize: 10 }}>
                 {TAB_LABEL[name] ?? name}
               </Txt>
